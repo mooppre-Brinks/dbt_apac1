@@ -1,0 +1,28 @@
+version: 2
+
+models:
+
+  - name: dim_atm1
+    description: >
+      ATM/device dimension for PHL KTC. Active devices for business_id=3 (Security Bank
+      Corporation). Extracts TerminalType, BranchName, SiteType, and cash thresholds from
+      the CONFIGINFO XML column (parsed here; no other model touches XML). Joined to 5-level
+      region hierarchy and business master.
+    columns:
+      - name: CLIENT_ID
+        description: "Natural PK — unique device identifier."
+        tests: [not_null, unique]
+      - name: CLIENT_NAME
+        tests: [not_null]
+      - name: BUSINESS_NAME
+        tests: [not_null]
+      - name: IS_ACTIVE
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Y', 'N']
+      - name: IS_DELETED
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Y', 'N']

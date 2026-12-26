@@ -1,0 +1,177 @@
+version: 2
+
+sources:
+  - name: ktc_bronze
+    description: >
+      Raw KTC (Key Transaction Center) tables for Philippines (PHL),
+      loaded by IICS into DEV_BRINKS_DL_APAC.PHL_KTCDB.
+      dbt reads these as sources and writes cleaned silver tables to
+      DEV_BRINKS_SL_APAC.PHL_KTCDB.
+    database: "{{ env_var('DBT_BRONZE_DATABASE', 'DEV_BRINKS_DL_APAC') }}"
+    schema: PHL_KTCDB
+
+    # Source-level freshness defaults — applies to all tables below unless overridden.
+    # Uses LOAD_TIMESTAMP (ETL load time, not source event time) so freshness reflects
+    # when the Bronze pipeline actually wrote the row, not when the event occurred in KTC.
+    # Thresholds:
+    #   warn  26h — catches a missed daily load (pipeline skipped a weekday)
+    #   error 75h — catches multi-day failure (also covers Mon check after Fri load = ~72h)
+    loaded_at_field: LOAD_TIMESTAMP
+    freshness:
+      warn_after:  { count: 26, period: hour }
+      error_after: { count: 75, period: hour }
+
+    tables:
+
+      # ── Large historical / partition tables (tighter freshness — daily pipeline expected) ──
+
+      - name: HISTORICALSTATUS_P
+        description: >
+          Device status event log. ~242M rows. One row per status change per
+          (CLIENT_ID, COMPONENT_ID, PROPERTY_ID) at a given TIMESTMP.
+          Partition table — append-heavy. Last table loaded each Bronze run (~7h into run).
+
+      - name: TRANSACTIONFIELDS_P
+        description: >
+          Transaction field values. ~115M rows. Each row is a typed field
+          value (bool, int, money, xml, string, datetime, binary) associated
+          with a session transaction.
+
+      - name: TRANSACTIONDATA_P
+        description: >
+          Transaction header records. ~14M rows. One row per completed
+          ATM/KTC transaction. Links to TRANSACTIONFIELDS_P via SESSION_ID.
+
+      - name: REPLENISHMENTCOUNTERS_P
+        description: >
+          Before/after denomination counts per replenishment event. ~3.6M rows.
+
+      - name: HISTORICALERRORCODES_P
+        description: >
+          Historical device error / alarm events. ~1M rows.
+          TIMESTAMP_CLOSED is NULL while the error is still open.
+
+      - name: REPLENISHMENTS_P
+        description: >
+          Cash replenishment events per client/component. ~300K rows.
+
+      - name: TROUBLETICKETS
+        description: >
+          Service / trouble tickets raised against devices.
+          Links to HISTORICALERRORCODES_P via ERROR_ID.
+
+      - name: ERRORCODEAVAILABILITY_P
+        description: >
+          Periodic availability snapshots per client — seconds available vs
+          unavailable within a reporting window.
+
+      - name: ERRORCODEUNAVAILABILITYREASONS_P
+        description: >
+          Duration of device unavailability per error code event. ~367K rows.
+          TIMESTMP is the event watermark for incremental load.
+
+      # ── Reference / dimension / current-state tables ───────────────────────
+      # These are fully reloaded on every Bronze run — no meaningful ETL load
+      # freshness threshold needed. Freshness disabled (null = inherit none).
+
+      - name: TRANSACTIONFIELDS_P_F
+        description: >
+          Filtered / flattened variant of TRANSACTIONFIELDS_P for specific
+          field types. Schema identical to TRANSACTIONFIELDS_P.
+          Disabled in Silver (enabled=false) — source table may not exist.
+        freshness: null
+
+      - name: BUSINESSES
+        description: "Business entity master. 10 rows."
+        freshness: null
+
+      - name: CLIENTGROUPS
+        description: >
+          Junction table linking clients to groups. ~11K rows.
+          No update timestamp — fully reloaded on each run.
+        freshness: null
+
+      - name: CLIENTS
+        description: >
+          ATM / KTC device master. ~1.8K rows. Contains network address,
+          geographic coordinates, region hierarchy, and hardware type.
+        freshness: null
+
+      - name: COMPONENTLIST
+        description: "Hardware component definitions. 66 rows."
+        freshness: null
+
+      - name: CURRENCIES
+        description: "Currency reference. 10 rows."
+        freshness: null
+
+      - name: CURRENTCASHUNITSTATUS
+        description: >
+          Current (latest) cash unit status per (CLIENT_ID, COMPONENT_ID,
+          CASHUNIT). ~9.7K rows. Snapshot of most recent denomination load.
+        freshness: null
+
+      - name: CURRENTCOUNTERS
+        description: >
+          Current counter values per (CLIENT_ID, COMPONENT_ID, PROPERTY_ID,
+          DENOMINATION_ID). ~21.8K rows.
+        freshness: null
+
+      - name: DENOMINATIONS
+        description: "Denomination definitions per currency. Currently empty."
+        freshness: null
+
+      - name: DISPATCHLIST
+        description: "Ticket dispatch configuration. 4 rows. Full reload."
+        freshness: null
+
+      - name: ERRORCODETYPECATEGORY
+        description: "Error code category labels. 13 rows."
+        freshness: null
+
+      - name: ERRORCODETYPES
+        description: >
+          Error code type definitions: code, text, description, level,
+          component, and SLA downtime flag. 110 rows.
+        freshness: null
+
+      - name: GROUPS
+        description: "Device group definitions with optional query filter."
+        freshness: null
+
+      - name: LASTCLIENTCONTACT
+        description: >
+          Most recent communication timestamp per CLIENT_ID.
+          Current-state table — one row per device.
+        freshness: null
+
+      - name: PRECONFIGURATION
+        description: >
+          Pre-provisioned device configurations awaiting activation. 729 rows.
+        freshness: null
+
+      - name: PROPERTYLIST
+        description: "Device property / counter definitions. 883 rows."
+        freshness: null
+
+      - name: REGIONS
+        description: "Geographic region hierarchy. 16 rows."
+        freshness: null
+
+      - name: STX_FIELDLOOKUPS
+        description: "Lookup decode values for STX transaction fields. 151 rows."
+        freshness: null
+
+      - name: STX_FIELDS
+        description: "STX transaction field definitions (name, data type, mask flag). 39 rows."
+        freshness: null
+
+      - name: HISTORICALMOTHBALLED_P
+        description: >
+          Periods during which a device was mothballed (taken out of service).
+          140 rows.
+        freshness: null
+
+      - name: TROUBLETICKETTYPES
+        description: "Ticket type definitions with escalation rules. Currently empty."
+        freshness: null

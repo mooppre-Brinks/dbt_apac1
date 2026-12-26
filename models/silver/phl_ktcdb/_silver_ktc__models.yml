@@ -1,0 +1,90 @@
+version: 2
+
+# ── Standard ETL metadata column tests applied to every model ─────────────────
+# Each model below includes tests on MD5_KEY, IS_VALID, and CREATED_DATE
+# (the three metadata columns always populated at insert time).
+
+models:
+
+  # ── Full-load models ────────────────────────────────────────────────────────
+  
+  - name: slv_ktc_businesses1
+    description: "Business entity master. 10 rows. Full reload."
+    columns:
+      - name: BUSINESS_ID
+        tests: [not_null, unique]
+      - name: BUSINESSNAME
+        tests: [not_null]
+      - name: MD5_KEY
+        tests: [not_null]
+      - name: IS_VALID
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Y', 'N']
+      - name: CREATED_DATE
+        tests: [not_null]
+
+  - name: slv_ktc_clients1
+    description: "ATM/KTC device master. ~1.8K devices. Full reload."
+    columns:
+      - name: CLIENT_ID
+        tests: [not_null, unique]
+      - name: CLIENTNAME
+        tests: [not_null]
+      - name: IS_ACTIVE
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Y', 'N']
+      - name: IS_DELETED
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Y', 'N']
+      - name: MD5_KEY
+        tests: [not_null]
+      - name: IS_VALID
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Y', 'N']
+      - name: CREATED_DATE
+        tests: [not_null]
+        
+  - name: slv_ktc_regions1
+    description: "Geographic region hierarchy. 16 rows. Full reload."
+    columns:
+      - name: REGION_ID
+        tests: [not_null, unique]
+      - name: REGIONNAME
+        tests: [not_null]
+      - name: MD5_KEY
+        tests: [not_null]
+      - name: IS_VALID
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Y', 'N']
+      - name: CREATED_DATE
+        tests: [not_null]
+  
+  - name: slv_ktc_preconfiguration1
+    description: "Pre-provisioned device configurations. 729 rows. Full reload."
+    columns:
+      - name: NODE_ID
+        tests: [not_null, unique]
+      - name: IS_ACTIVATED
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Y', 'N']
+      - name: MD5_KEY
+        tests: [not_null]
+      - name: IS_VALID
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Y', 'N']
+      - name: CREATED_DATE
+        tests: [not_null]

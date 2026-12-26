@@ -1,0 +1,50 @@
+name: 'dbt_apac1'
+version: '1.0.0'
+config-version: 2
+
+profile: 'dbt_apac1'
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths:  ["tests"]
+seed-paths:  ["seeds"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+# dbt_apac covers the APAC region data platform.
+# Bronze (source) tables are loaded by IICS into DEV_BRINKS_DL_APAC.
+# This project owns the Silver layer in DEV_BRINKS_SL_APAC.
+# No bronze models are written by dbt -- IICS owns that layer exclusively.
+
+models:
+  dbt_apac1:
+    +materialized: view
+
+    silver:
+      +materialized: table
+      # Database names come from the environment (env.yml / profiles.yml use the same variables)
+      # so promoting DEV -> QA -> PROD does not mean editing this file. Defaults = today's DEV.
+      +database: "{{ env_var('DBT_TARGET_DATABASE', 'DEV_BRINKS_SL_APAC') }}"
+      phl_ktcdb:
+        +schema: PHL_KTCDB
+
+    gold:
+      +materialized: table
+      phl_ktcdb:
+        +schema: SEMANTIC
+        +database: "{{ env_var('DBT_REPORTING_DATABASE', 'DEV_BRINKS_REPORTING') }}"
+      
+
+vars:
+  # Rolling re-read window (days) for incremental models whose source rows can arrive late.
+  # Used by fact_transactions, fact_replenishment and slv_ktc_transactionfields.
+  incremental_lookback_days: 3
+
+  # Customer scope for the KTC Gold models (dim_atm, fact_availability_daily,
+  # fact_cash_status_current). 3 = Security Bank Corporation. Change here, not in the SQL.
+  ktc_business_id: 3
+
+  # Site offset from UTC in hours, used by the utc_to_local() macro. 8 = Philippines (no DST).
+  local_utc_offset_hours: 8

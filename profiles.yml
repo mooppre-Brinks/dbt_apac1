@@ -1,0 +1,26 @@
+# Snowflake-native dbt profiles.yml
+# Authentication is handled by the Snowflake session — no keys or passwords needed.
+# env_var() values are resolved from env.yml at execution time.
+dbt_apac1:
+  target: silver_dev
+  outputs:
+    silver_dev:
+      type: snowflake
+      account: "not needed"
+      user: "not needed"
+      role: "{{ env_var('DBT_CURRENT_ROLE', 'F_DEV_BRINKS_ETL_MANAGEMENT_DBT_ROLE') }}"
+      database: "{{ env_var('DBT_TARGET_DATABASE', 'DEV_BRINKS_SL_APAC') }}"
+      warehouse: "{{ env_var('DBT_TARGET_WAREHOUSE', 'ETL_MANAGEMENT_DEV_WH') }}"
+      schema: "{{ env_var('DBT_TARGET_SCHEMA', 'PHL_KTCDB') }}"
+      threads: 4
+      query_tag: dbt_apac_silver
+    reporting_dev:
+      type: snowflake
+      account: "not needed"
+      user: "not needed"
+      role: "{{ env_var('DBT_CURRENT_ROLE', 'F_DEV_BRINKS_ETL_MANAGEMENT_DBT_ROLE') }}"
+      database: "{{ env_var('DBT_REPORTING_DATABASE', 'DEV_BRINKS_REPORTING') }}"
+      warehouse: "{{ env_var('DBT_TARGET_WAREHOUSE', 'ETL_MANAGEMENT_DEV_WH') }}"
+      schema: "{{ env_var('DBT_REPORTING_SCHEMA', 'SEMANTIC') }}"
+      threads: 4
+      query_tag: dbt_apac_gold

@@ -1,0 +1,24 @@
+-- Silver: PRECONFIGURATION — full reload. 729 pre-provisioned device nodes.
+SELECT
+    NODE_ID,
+    NODENAME,
+    NETWORKADDRESS,
+    CONFIGINFO,
+    BUSINESS_ID,
+    BRANCH_ID,
+    HARDWARETYPE_ID,
+    INTERNAL_MODIFIED,
+    EXTERNAL_ACTIVATED,
+    EXTERNAL_STATUS,
+    LASTERROR,
+    LEVEL1_REGION_ID,
+    LEVEL2_REGION_ID,
+    LEVEL3_REGION_ID,
+    LEVEL4_REGION_ID,
+    LEVEL5_REGION_ID,
+    -- Derived: activation state
+    CASE WHEN EXTERNAL_ACTIVATED = TRUE THEN 'Y' ELSE 'N' END   AS IS_ACTIVATED,
+    {{ silver_metadata("NODE_ID::VARCHAR",
+    ['NODE_ID', 'NODENAME']
+) }}
+FROM {{ source('ktc_bronze', 'PRECONFIGURATION') }}
